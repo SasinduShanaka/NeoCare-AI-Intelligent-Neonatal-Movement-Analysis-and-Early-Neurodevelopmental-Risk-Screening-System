@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.research-tools/
+.playwright/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.env*
+.vercel/
+next-env.d.ts
