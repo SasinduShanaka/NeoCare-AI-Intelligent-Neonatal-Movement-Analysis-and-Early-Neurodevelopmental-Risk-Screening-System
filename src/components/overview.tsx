@@ -14,10 +14,11 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeading, Panel } from "@/components/shared";
 import { PoseView } from "@/components/pose-view";
 import { useDemo } from "@/components/demo-provider";
-import { ageLabel, assessments, patients } from "@/lib/data";
+import { ageLabel, assessments } from "@/lib/data";
 
 export function Overview() {
-  const { patient, assessment, review, completed, selectPatient } = useDemo();
+  const { patient, patients, assessment, review, completed, selectPatient } =
+    useDemo();
   const tools = [
     {
       title: "Movement analysis",
@@ -112,7 +113,7 @@ export function Overview() {
             <span>MOVEMENT PREVIEW</span>
             <Badge>Simulated</Badge>
           </div>
-          <PoseView compact dark />
+          <PoseView compact dark seed={assessment.seed} />
           <div className="floating-note">
             <Activity size={18} />
             <div>

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-test("all eight pages render without runtime errors and preserve the disclaimer", async ({
+test("all research and workspace pages render without runtime errors", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -10,13 +10,17 @@ test("all eight pages render without runtime errors and preserve the disclaimer"
   );
   for (const route of [
     "/",
+    "/overview",
     "/patient",
     "/assessment",
     "/movement",
     "/dashboard",
     "/screening",
+    "/video-results",
+    "/risk-analysis",
     "/report",
     "/methodology",
+    "/collaboration",
   ]) {
     await page.goto(route);
     await expect(page.locator("h1")).toBeVisible();
@@ -33,10 +37,50 @@ test("all eight pages render without runtime errors and preserve the disclaimer"
   expect(errors).toEqual([]);
 });
 
+test("dashboard filters kinematic timelines and movement distributions", async ({
+  page,
+}) => {
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Kinematics", exact: true }).click();
+  await page.getByLabel("Kinematic feature").selectOption("jerk");
+  await page
+    .getByRole("combobox", { name: "Timeline range" })
+    .selectOption("review");
+  await page.getByText("View accessible data table").click();
+  await expect(
+    page.locator(".chart-data").nth(0).locator("tbody tr"),
+  ).toHaveCount(6);
+
+  await page
+    .getByRole("combobox", { name: "Distribution side" })
+    .selectOption("right");
+  await page
+    .getByRole("combobox", { name: "Distribution time range" })
+    .selectOption("review");
+  await page.getByText("View distribution data table").click();
+  await expect(
+    page
+      .locator(".chart-data")
+      .filter({ hasText: "View distribution data table" })
+      .locator("tbody tr"),
+  ).toHaveCount(5);
+  await page.getByLabel("Synchronized movement time").fill("18");
+  await expect(page.locator(".pose-meta")).toContainText("18 / 60 s");
+  await page.getByLabel("Review window start").fill("22");
+  await expect(page.getByText("Review window start 22 s")).toBeVisible();
+  await page.getByText("View sample comparison table").click();
+  await expect(
+    page
+      .locator(".chart-data")
+      .filter({ hasText: "View sample comparison table" })
+      .locator("tbody tr"),
+  ).toHaveCount(2);
+});
+
 test("patient, simulation, analytics, clinician review, report, and reset form one coherent flow", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/overview");
   await page.getByRole("link", { name: "New assessment" }).click();
   await page.getByRole("button", { name: /Baby B/ }).click();
   await expect(
@@ -62,11 +106,37 @@ test("patient, simulation, analytics, clinician review, report, and reset form o
   await expect(
     page.getByRole("button", { name: "Smoothness", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Kinematics", exact: true }).click();
+  await page.getByLabel("Kinematic feature").selectOption("acceleration");
+  await expect(page.getByLabel("Kinematic feature")).toHaveValue(
+    "acceleration",
+  );
   await page
     .getByRole("combobox", { name: "Timeline range" })
     .selectOption("second");
   await page.getByText("View accessible data table").click();
-  await expect(page.locator("tbody tr")).toHaveCount(16);
+  await expect(
+    page.locator(".chart-data").nth(0).locator("tbody tr"),
+  ).toHaveCount(16);
+  await page
+    .getByRole("combobox", { name: "Timeline range" })
+    .selectOption("review");
+  await expect(
+    page.locator(".chart-data").nth(0).locator("tbody tr"),
+  ).toHaveCount(6);
+  await page
+    .getByRole("combobox", { name: "Distribution side" })
+    .selectOption("left");
+  await page
+    .getByRole("combobox", { name: "Distribution time range" })
+    .selectOption("review");
+  await page.getByText("View distribution data table").click();
+  await expect(
+    page
+      .locator(".chart-data")
+      .filter({ hasText: "View distribution data table" })
+      .locator("tbody tr"),
+  ).toHaveCount(5);
   await page.getByRole("button", { name: "Legs", exact: true }).click();
   await expect(
     page.getByRole("img", { name: /Simulated legs spatial/ }),
@@ -147,6 +217,89 @@ test("patient, simulation, analytics, clinician review, report, and reset form o
   ).toEqual({ local: 0, session: 0 });
 });
 
+test("guided demonstration advances through ten steps and resets session state", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: /Earlier insight/ }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: /Start interactive demo/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Select a fictional neonate" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Baby B/ }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Review clinical information" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page).toHaveURL(/\/assessment$/);
+  await page.getByLabel("Sample assessment").selectOption("NC-002-B");
+  await expect(
+    page.getByRole("heading", { name: "Select a sample recording" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Run the simulated assessment" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Next", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("checkbox", { name: /sample recording state/ }).check();
+  await page
+    .getByRole("button", { name: "Run simulated analysis", exact: true })
+    .click();
+  await expect(page.getByText("Simulated assessment ready")).toBeVisible();
+  for (const [title, route] of [
+    ["Inspect M1 pose and kinematics", "/movement"],
+    ["Explore M2 visual analytics", "/dashboard"],
+    ["Inspect M3 video methods", "/video-results"],
+    ["Explore M4 risk-factor research", "/risk-analysis"],
+    ["Complete independent doctor review", "/screening"],
+    ["View the demonstration report", "/report"],
+  ]) {
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${route.replace("/", "\\/")}$`));
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Reset demonstration" }).click();
+  await expect(page).toHaveURL(/\/patient$/);
+  await expect(page.getByLabel("Active fictional patient")).toHaveValue(
+    "NC-001",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Select a fictional neonate" }),
+  ).toBeVisible();
+});
+
+test("fictional profile validates ages and saves session-only edits", async ({
+  page,
+}) => {
+  await page.goto("/patient");
+  await page.getByLabel("Postnatal age (days)").fill("29");
+  await expect(page.locator(".form-error[role=alert]")).toContainText(
+    "0–28 days",
+  );
+  await expect(page.getByText("Not calculated", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Continue to assessment" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await page.getByLabel("Postnatal age (days)").fill("15");
+  await page
+    .getByLabel("Family history of autism")
+    .selectOption("Unknown / not documented");
+  await page.getByRole("button", { name: "Confirm fictional profile" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "updated for this session",
+  );
+  await expect(page.getByLabel("Family history of autism")).toHaveValue(
+    "Unknown / not documented",
+  );
+  await page.reload();
+  await expect(page.getByLabel("Postnatal age (days)")).toHaveValue("12");
+});
+
 test("simulation cancellation and switching assessments reset progress safely", async ({
   page,
 }) => {
@@ -175,7 +328,7 @@ test("simulation cancellation and switching assessments reset progress safely", 
     .getByRole("button", { name: "Show illustrative attention map" })
     .click();
   await expect(
-    page.getByText("Illustrative overlay ? Not a model output"),
+    page.getByText(/Illustrative overlay.*Not a model output/),
   ).toBeVisible();
 });
 
@@ -250,6 +403,17 @@ test("risk explanation and methodology remain explicitly non-diagnostic", async 
     }),
   ).toBeVisible();
   await expect(page.getByText(/Risk score unavailable/)).toBeVisible();
+  await expect(page.getByText(/Feature contributions/)).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Explore the separate M4 workspace" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Clinical risk-factor analysis" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/No individual feature attribution is displayed/),
+  ).toBeVisible();
+  await expect(page.getByText(/causes of autism/)).toBeVisible();
   await page
     .getByRole("link", { name: "Research methodology", exact: true })
     .click();
@@ -290,13 +454,17 @@ test("mobile navigation, responsive pages, and print layout work", async ({
   ).toBeFocused();
   await expect(page.locator(".sidebar")).toBeHidden();
   for (const route of [
+    "/overview",
     "/patient",
     "/assessment",
     "/movement",
     "/dashboard",
     "/screening",
+    "/video-results",
+    "/risk-analysis",
     "/report",
     "/methodology",
+    "/collaboration",
   ]) {
     await page.goto(route);
     expect(
@@ -377,7 +545,7 @@ test("doctor decisions require explicit approval and edited drafts remove approv
   await expect(page.locator('input[name="doctor-risk"]:checked')).toHaveCount(
     0,
   );
-  await page.getByRole("link", { name: "Enter doctor’s assessment" }).click();
+  await page.getByRole("link", { name: "Enter assessment" }).click();
   await page
     .getByRole("checkbox", { name: "Family history", exact: true })
     .check();
@@ -400,6 +568,7 @@ test("doctor decisions require explicit approval and edited drafts remove approv
   await expect(page.locator(".report-paper")).toContainText(
     "Draft — awaiting doctor approval",
   );
+  await page.getByRole("link", { name: "Edit clinical review" }).click();
   await page
     .getByLabel("Reasoning for the doctor’s decision *")
     .fill(
@@ -465,12 +634,16 @@ test("tablet layouts remain usable in both orientations", async ({ page }) => {
     await page.setViewportSize(viewport);
     for (const route of [
       "/",
+      "/overview",
       "/patient",
       "/assessment",
       "/dashboard",
       "/screening",
+      "/video-results",
+      "/risk-analysis",
       "/report",
       "/methodology",
+      "/collaboration",
     ]) {
       await page.goto(route);
       await expect(page.locator("h1")).toBeVisible();

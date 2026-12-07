@@ -39,6 +39,9 @@ export function ReportPage() {
         </Button>
       </div>
       <article className="report-paper">
+        <div className="report-watermark">
+          DEMONSTRATION ONLY · NOT FOR CLINICAL USE
+        </div>
         <header className="report-header">
           <div>
             <div className="report-brand">
@@ -47,25 +50,26 @@ export function ReportPage() {
               </span>
               NeoCare <b>AI</b>
             </div>
-            <h2>Neonatal movement assessment</h2>
-            <p>DEMONSTRATION REPORT · SAMPLE PATIENT</p>
+            <h2>Neonatal movement research summary</h2>
+            <p>FRONTEND PROTOTYPE · FICTIONAL SAMPLE · NOT A MEDICAL RECORD</p>
           </div>
           <div>
             <strong>{a.id}</strong>
             <p>{a.date}</p>
             <span>
               {review.approved
-                ? "Doctor-approved decision"
+                ? "Doctor-approved decision · demo"
                 : "Draft · awaiting doctor approval"}
             </span>
           </div>
         </header>
         <Notice>
           Research prototype — not a clinically validated diagnostic tool.
-          Patient data and system findings are simulated.
+          Patient data and system findings are simulated. No video inference,
+          autism probability, or diagnosis is included.
         </Notice>
         <section className="report-section">
-          <h3>Patient information</h3>
+          <h3>Fictional patient information</h3>
           <dl className="report-facts">
             {[
               ["Patient", `${p.name} · ${p.id}`],
@@ -98,7 +102,7 @@ export function ReportPage() {
         </section>
         <section className="report-section">
           <div className="report-findings-title">
-            <h3>Movement findings</h3>
+            <h3>Simulated movement findings</h3>
             <Simulated />
           </div>
           <table>
@@ -126,26 +130,36 @@ export function ReportPage() {
           </p>
         </section>
         <section className="report-section">
-          <h3>Doctor’s assessment & decision</h3>
+          <h3>Proposed video recognition outputs</h3>
+          <p>
+            No classification or performance result was generated. Video
+            recognition is a proposed independent research component; this
+            frontend performs no AI inference and does not analyse a local video
+            preview.
+          </p>
+        </section>
+        <section className="report-section">
+          <h3>Clinical risk-factor context</h3>
+          <p>
+            Fictional history only: gestational age {ageLabel(p.gestationDays)},
+            postnatal age {p.age} days, birth weight {p.weight} g, delivery{" "}
+            {p.delivery}, birth complications {p.complications}, NICU history{" "}
+            {p.nicu}, and family history of autism {p.familyHistory}.
+          </p>
+          <p>
+            No risk score or individual feature contribution is calculated.
+            Delivery method and birth complications are descriptive context and
+            are not represented as causes of autism. Missing and unknown
+            information may not be interpreted as absent.
+          </p>
+        </section>
+        <section className="report-section">
+          <h3>Independent clinician observations</h3>
           {review.saved ? (
             <dl className="detail-list">
               {[
-                [
-                  "Approval status",
-                  review.approved
-                    ? "Doctor-approved"
-                    : "Draft — awaiting doctor approval",
-                ],
-                [
-                  review.approved
-                    ? "Autism-related risk assessment"
-                    : "Provisional risk selection (not approved)",
-                  riskDecisionLabel(review.riskDecision),
-                ],
                 ["Evidence considered", review.evidence.join("; ")],
                 ["Doctor’s observations", review.observations],
-                ["Clinical reasoning", review.rationale],
-                ["Follow-up plan", review.followUp],
                 ["Movement review", review.decision],
                 ["Motor impression", review.impression],
                 ["Additional notes", review.notes],
@@ -161,19 +175,73 @@ export function ReportPage() {
             <p>No clinical review saved. Awaiting doctor assessment.</p>
           )}
           <p className="chart-caption">
-            Clinician-entered decision. No concern at this review does not rule
-            out future concerns. Demo approval only; identity not verified.
+            Clinician-entered observations. Demo approval does not verify
+            identity or establish clinical validity.
           </p>
         </section>
         <section className="report-section">
-          <h3>Limitations</h3>
+          <h3>Independent clinician decision</h3>
+          {review.saved ? (
+            <dl className="detail-list">
+              <div>
+                <dt>Approval status</dt>
+                <dd>
+                  {review.approved
+                    ? "Doctor-approved · demonstration only"
+                    : "Draft — awaiting doctor approval"}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {review.approved
+                    ? "Clinician-entered decision"
+                    : "Provisional risk selection (not approved)"}
+                </dt>
+                <dd>{riskDecisionLabel(review.riskDecision)}</dd>
+              </div>
+              <div>
+                <dt>Clinical reasoning</dt>
+                <dd className="preserve-lines">
+                  {review.rationale || "Not recorded"}
+                </dd>
+              </div>
+              <div>
+                <dt>Clinician initials</dt>
+                <dd>{review.initials || "Not recorded"}</dd>
+              </div>
+            </dl>
+          ) : (
+            <p>No clinician decision recorded.</p>
+          )}
+          <p className="chart-caption">
+            No concern at this review does not rule out future concerns.
+          </p>
+        </section>
+        <section className="report-section">
+          <h3>Follow-up considerations</h3>
+          <p className="preserve-lines">
+            {review.saved && review.followUp
+              ? review.followUp
+              : "No clinician follow-up plan recorded."}
+          </p>
           <p>
-            Simulated findings; no validated risk score or diagnostic
-            prediction. No uploaded video was analysed.
+            Follow-up is a clinician-entered consideration, not an automatically
+            generated recommendation.
+          </p>
+        </section>
+        <section className="report-section">
+          <h3>Research limitations</h3>
+          <p>
+            Fictional records and synthetic illustrations only. No validated
+            clinical reference ranges, model outputs, autism risk estimate,
+            diagnostic prediction, or real video analysis. Candidate datasets,
+            outcome labels, longitudinal follow-up, and clinical validation
+            remain to be agreed.
           </p>
         </section>
         <footer className="report-footer">
-          NeoCare AI · Sample assessment {a.id} · Not for clinical use
+          NeoCare AI · Sample assessment {a.id} · DEMONSTRATION ONLY · NOT FOR
+          CLINICAL USE
         </footer>
       </article>
     </div>

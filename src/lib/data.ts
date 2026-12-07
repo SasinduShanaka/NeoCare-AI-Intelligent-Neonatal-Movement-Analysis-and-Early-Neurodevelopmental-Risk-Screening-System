@@ -1,5 +1,16 @@
 export const routes = [
-  { href: "/", label: "Overview", icon: "overview", group: "workspace" },
+  {
+    href: "/",
+    label: "Research introduction",
+    icon: "introduction",
+    group: "workspace",
+  },
+  {
+    href: "/overview",
+    label: "Patient overview",
+    icon: "overview",
+    group: "workspace",
+  },
   {
     href: "/patient",
     label: "Patient profile",
@@ -31,6 +42,18 @@ export const routes = [
     group: "analysis",
   },
   {
+    href: "/video-results",
+    label: "Video recognition results",
+    icon: "videoResults",
+    group: "analysis",
+  },
+  {
+    href: "/risk-analysis",
+    label: "Clinical risk-factor analysis",
+    icon: "riskAnalysis",
+    group: "analysis",
+  },
+  {
     href: "/report",
     label: "Clinical report",
     icon: "report",
@@ -42,15 +65,25 @@ export const routes = [
     icon: "research",
     group: "research",
   },
+  {
+    href: "/collaboration",
+    label: "Data & clinical collaboration",
+    icon: "collaboration",
+    group: "research",
+  },
 ] as const;
 export type Section =
+  | "overview"
   | "patient"
   | "assessment"
   | "movement"
   | "dashboard"
   | "screening"
+  | "video-results"
+  | "risk-analysis"
   | "report"
-  | "methodology";
+  | "methodology"
+  | "collaboration";
 export interface Patient {
   id: string;
   name: string;
@@ -76,7 +109,7 @@ export const patients: Patient[] = [
     weight: 3150,
     delivery: "Vaginal delivery",
     complications: "None documented",
-    familyHistory: "None reported",
+    familyHistory: "No known family history",
     apgar: "8 / 9",
     nicu: "No admission",
     state: "Awake, calm, supine",
@@ -106,7 +139,7 @@ export const patients: Patient[] = [
     weight: 2780,
     delivery: "Assisted vaginal delivery",
     complications: "Jaundice treated with phototherapy",
-    familyHistory: "Not documented",
+    familyHistory: "Unknown / not documented",
     apgar: "8 / 9",
     nicu: "2 days",
     state: "State to be verified",
@@ -147,7 +180,7 @@ export const assessments: Assessment[] = patients.flatMap((p, i) => [
 ]);
 // Deterministic, hand-designed demonstration curves. These are not physiological measurements.
 export function movementData(seed: number) {
-  return Array.from({ length: 31 }, (_, i) => ({
+  const intensityRows = Array.from({ length: 31 }, (_, i) => ({
     time: i * 2,
     left: Math.round(
       43 + 17 * Math.sin(i * 0.48 + seed) + 8 * Math.cos(i * 0.92),
@@ -159,6 +192,38 @@ export function movementData(seed: number) {
       60 + 16 * Math.sin(i * 0.31 + seed) - (i > 9 && i < 15 ? 17 : 0),
     ),
   }));
+  const velocityLeft = intensityRows.map((row, index) =>
+    index === 0 ? 0 : Math.abs(row.left - intensityRows[index - 1].left) / 2,
+  );
+  const velocityRight = intensityRows.map((row, index) =>
+    index === 0 ? 0 : Math.abs(row.right - intensityRows[index - 1].right) / 2,
+  );
+  const accelerationLeft = velocityLeft.map((value, index) =>
+    index === 0 ? 0 : Math.abs(value - velocityLeft[index - 1]) / 2,
+  );
+  const accelerationRight = velocityRight.map((value, index) =>
+    index === 0 ? 0 : Math.abs(value - velocityRight[index - 1]) / 2,
+  );
+  return intensityRows.map((row, index) => {
+    const jerkLeft =
+      index === 0
+        ? 0
+        : Math.abs(accelerationLeft[index] - accelerationLeft[index - 1]) / 2;
+    const jerkRight =
+      index === 0
+        ? 0
+        : Math.abs(accelerationRight[index] - accelerationRight[index - 1]) / 2;
+
+    return {
+      ...row,
+      velocityLeft: Math.round(velocityLeft[index] * 100) / 100,
+      velocityRight: Math.round(velocityRight[index] * 100) / 100,
+      accelerationLeft: Math.round(accelerationLeft[index] * 100) / 100,
+      accelerationRight: Math.round(accelerationRight[index] * 100) / 100,
+      jerkLeft: Math.round(jerkLeft * 100) / 100,
+      jerkRight: Math.round(jerkRight * 100) / 100,
+    };
+  });
 }
 export function limbData(seed: number) {
   return [
@@ -212,7 +277,7 @@ export const researchComponents = [
     plain: "What patterns appear across video frames?",
     description:
       "Study movement sequences directly from video, independently of the pose pipeline.",
-    href: "/assessment",
+    href: "/video-results",
     color: "purple",
     input: "Raw neonatal video clips with clinically defined movement labels",
     approaches:
@@ -230,7 +295,7 @@ export const researchComponents = [
     plain: "How does the birth history add context?",
     description:
       "Investigate perinatal factors using interpretable statistical and machine learning methods.",
-    href: "/screening",
+    href: "/risk-analysis",
     color: "amber",
     input: "De-identified perinatal and neonatal clinical records",
     approaches:

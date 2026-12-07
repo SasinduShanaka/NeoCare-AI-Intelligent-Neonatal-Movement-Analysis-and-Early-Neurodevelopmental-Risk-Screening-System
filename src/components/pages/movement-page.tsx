@@ -1,15 +1,21 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Activity,
   ChartNoAxesCombined,
   Gauge,
   MoveHorizontal,
+  Video,
   Waves,
 } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
 import { PoseView } from "@/components/pose-view";
-import { MovementChart, SymmetryChart } from "@/components/charts";
+import {
+  JointTrajectoryChart,
+  MovementChart,
+  SymmetryChart,
+} from "@/components/charts";
 import { Button } from "@/components/ui/button";
 import {
   AssessmentFilter,
@@ -20,6 +26,7 @@ import {
 } from "@/components/shared";
 export function MovementPage() {
   const { assessment, completed } = useDemo();
+  const [selectedJoint, setSelectedJoint] = useState("Head");
   return (
     <div className="page-stack">
       <PageHeading
@@ -39,7 +46,11 @@ export function MovementPage() {
           description="Playback and joint trails"
           action={<Simulated />}
         >
-          <PoseView seed={assessment.seed} />
+          <PoseView
+            seed={assessment.seed}
+            selectedJoint={selectedJoint}
+            onJointChange={setSelectedJoint}
+          />
         </Panel>
         <div className="page-stack">
           <Panel
@@ -69,6 +80,11 @@ export function MovementPage() {
                 },
                 {
                   icon: Activity,
+                  title: "Acceleration & jerk",
+                  text: "Proposed changes in speed and acceleration; sensitive to tracking noise.",
+                },
+                {
+                  icon: Activity,
                   title: "Temporal patterns",
                   text: "Movement patterns across the recording.",
                 },
@@ -94,11 +110,36 @@ export function MovementPage() {
       >
         <MovementChart assessment={assessment} />
       </Panel>
+      <Panel
+        title="Illustrative raw and smoothed joint trajectory"
+        description="Select a joint in the pose view to update this comparison."
+        action={<Simulated />}
+      >
+        <JointTrajectoryChart seed={assessment.seed} joint={selectedJoint} />
+      </Panel>
+      <div className="notice">
+        <div>
+          <strong>How to read these proposed features</strong>
+          <p>
+            Velocity describes change in position over time; acceleration
+            describes change in velocity. Symmetry compares left and right
+            movement, while variability describes how much a feature changes
+            over a window. Pose jitter, occlusion, and smoothing choices can
+            affect every measure. All values here are synthetic illustrations.
+          </p>
+        </div>
+      </div>
       <div className="page-bottom-action">
         <Button asChild>
           <Link href="/dashboard">
             <ChartNoAxesCombined />
             Open the visual dashboard
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/video-results">
+            <Video />
+            View independent M3 research
           </Link>
         </Button>
       </div>

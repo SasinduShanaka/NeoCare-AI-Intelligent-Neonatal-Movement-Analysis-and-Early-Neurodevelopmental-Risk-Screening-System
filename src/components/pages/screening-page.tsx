@@ -2,16 +2,14 @@
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { useDemo } from "@/components/demo-provider";
-import { ContributionChart } from "@/components/charts";
 import { ClinicalReview } from "@/components/clinical-review";
 import { riskDecisionLabel } from "@/lib/clinical-review";
-import { ageLabel } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import {
   AssessmentFilter,
+  Notice,
   PageHeading,
   Panel,
-  Simulated,
 } from "@/components/shared";
 
 export function ScreeningPage() {
@@ -24,6 +22,12 @@ export function ScreeningPage() {
         description={`${p.name} · ${p.id} · Review clinical context and record your decision.`}
         action={<AssessmentFilter />}
       />
+      <Notice>
+        This is the clinician’s independent assessment. Research-factor analysis
+        is shown separately and does not calculate or preselect a patient risk
+        score or decision. Risk score unavailable; no validated prediction is
+        implemented.
+      </Notice>
       <div className="doctor-decision-summary">
         <div>
           <span className="eyebrow">DOCTOR’S DECISION · {assessment.id}</span>
@@ -44,32 +48,20 @@ export function ScreeningPage() {
           </a>
         </Button>
       </div>
-      <div className="two-col">
-        <Panel title="Clinical context">
-          <dl className="detail-list">
-            {[
-              ["Gestational age", ageLabel(p.gestationDays)],
-              ["Postnatal age", `${p.age} days`],
-              ["Birth weight", `${p.weight} g`],
-              ["APGAR · 1 / 5 minutes", p.apgar],
-              ["NICU history", p.nicu],
-              ["Birth complications", p.complications],
-              ["Family history of autism", p.familyHistory],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Panel>
-        <Panel title="Feature contributions" action={<Simulated />}>
-          <ContributionChart seed={assessment.seed} />
-          <p className="chart-caption">
-            Risk score unavailable · No validated prediction
-          </p>
-        </Panel>
-      </div>
+      <Panel
+        title="M4 clinical risk-factor research"
+        description="Proposed methods and data requirements—not a patient-level risk assessment."
+      >
+        <p>
+          Current fictional context for {p.name}: {p.familyHistory}. No
+          statistical model, probability, or individual feature attribution is
+          calculated. Delivery method and birth complications are descriptive
+          variables, not causes of autism.
+        </p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href="/risk-analysis">Explore the separate M4 workspace</Link>
+        </Button>
+      </Panel>
       <ClinicalReview />
       <div className="page-bottom-action">
         <Button asChild>

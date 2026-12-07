@@ -4,24 +4,57 @@ import { Pause, Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+const jointNames = [
+  "Head",
+  "Neck",
+  "Right shoulder",
+  "Left shoulder",
+  "Right elbow",
+  "Left elbow",
+  "Right wrist",
+  "Left wrist",
+  "Right hip",
+  "Left hip",
+  "Right knee",
+  "Left knee",
+  "Right ankle",
+  "Left ankle",
+];
+
 export function PoseView({
   compact = false,
   dark = false,
   seed = 1,
+  selectedJoint,
+  onJointChange,
+  frameOverride,
+  showPlaybackControls = true,
 }: {
   compact?: boolean;
   dark?: boolean;
   seed?: number;
+  selectedJoint?: string;
+  onJointChange?: (joint: string) => void;
+  frameOverride?: number;
+  showPlaybackControls?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
-  const [frame, setFrame] = useState(12);
+  const [localFrame, setLocalFrame] = useState(12);
   const [trails, setTrails] = useState(true);
+  const [skeleton, setSkeleton] = useState(true);
+  const [limb, setLimb] = useState("all");
+  const [localJoint, setLocalJoint] = useState("Head");
+  const joint = selectedJoint ?? localJoint;
+  const frame = frameOverride ?? localFrame;
   const gridId = useId();
   useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(() => setFrame((f) => (f + 1) % 61), 120);
+    if (!playing || frameOverride !== undefined) return;
+    const timer = setInterval(
+      () => setLocalFrame((value) => (value + 1) % 61),
+      120,
+    );
     return () => clearInterval(timer);
-  }, [playing]);
+  }, [frameOverride, playing]);
   const swing = Math.sin(frame * 0.16 + seed) * 15;
   const points = [
     [200, 82],
@@ -54,6 +87,12 @@ export function PoseView({
     [8, 10],
     [10, 12],
   ];
+  const hiddenJoint = (index: number) =>
+    limb === "arms"
+      ? [9, 10, 11, 12].includes(index)
+      : limb === "legs"
+        ? [3, 4, 5, 6].includes(index)
+        : false;
   return (
     <div
       className={cn(
@@ -114,47 +153,56 @@ export function PoseView({
           strokeOpacity=".2"
         />
         {trails &&
-          [5, 6, 11, 12].map((index, i) => (
-            <g key={index}>
-              {[1, 2, 3, 4].map((j) => (
-                <ellipse
-                  key={j}
-                  cx={points[index][0] + (i % 2 ? -1 : 1) * j * 5}
-                  cy={points[index][1] + j * 2}
-                  rx={12 + j * 5}
-                  ry={8 + j * 4}
-                  transform={`rotate(${i % 2 ? -35 : 35} ${points[index][0]} ${points[index][1]})`}
-                  fill="none"
-                  stroke={i % 2 ? "#54a4e8" : "#2dc5b4"}
-                  opacity={0.34 - j * 0.055}
-                  strokeWidth="1.5"
-                />
-              ))}
-            </g>
-          ))}
-        {edges.map(([a, b], i) => (
-          <line
-            key={i}
-            x1={points[a][0]}
-            y1={points[a][1]}
-            x2={points[b][0]}
-            y2={points[b][1]}
-            stroke={i % 2 ? "#53a6e7" : "#25baa8"}
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-        ))}
-        {points.map(([x, y], i) => (
-          <circle
-            key={i}
-            cx={x}
-            cy={y}
-            r={i === 0 ? 5 : 4.5}
-            fill={dark ? "#b1f3e9" : "#fff"}
-            stroke={i % 2 ? "#338dcf" : "#159f90"}
-            strokeWidth="2"
-          />
-        ))}
+          [5, 6, 11, 12]
+            .filter((index) => !hiddenJoint(index))
+            .map((index, i) => (
+              <g key={index}>
+                {[1, 2, 3, 4].map((j) => (
+                  <ellipse
+                    key={j}
+                    cx={points[index][0] + (i % 2 ? -1 : 1) * j * 5}
+                    cy={points[index][1] + j * 2}
+                    rx={12 + j * 5}
+                    ry={8 + j * 4}
+                    transform={`rotate(${i % 2 ? -35 : 35} ${points[index][0]} ${points[index][1]})`}
+                    fill="none"
+                    stroke={i % 2 ? "#54a4e8" : "#2dc5b4"}
+                    opacity={0.34 - j * 0.055}
+                    strokeWidth="1.5"
+                  />
+                ))}
+              </g>
+            ))}
+        {skeleton &&
+          edges.map(([a, b], i) =>
+            hiddenJoint(a) || hiddenJoint(b) ? null : (
+              <line
+                key={i}
+                x1={points[a][0]}
+                y1={points[a][1]}
+                x2={points[b][0]}
+                y2={points[b][1]}
+                stroke={i % 2 ? "#53a6e7" : "#25baa8"}
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            ),
+          )}
+        {points.map(([x, y], i) =>
+          hiddenJoint(i) ? null : (
+            <circle
+              key={i}
+              cx={x}
+              cy={y}
+              r={joint === jointNames[i] ? 7 : i === 0 ? 5 : 4.5}
+              fill={
+                joint === jointNames[i] ? "#f2c66d" : dark ? "#b1f3e9" : "#fff"
+              }
+              stroke={i % 2 ? "#338dcf" : "#159f90"}
+              strokeWidth="2"
+            />
+          ),
+        )}
         <text x="38" y="166" fill="currentColor" fontSize="11" opacity=".6">
           RIGHT
         </text>
@@ -162,7 +210,7 @@ export function PoseView({
           LEFT
         </text>
       </svg>
-      {!compact && (
+      {!compact && showPlaybackControls && (
         <div className="pose-controls">
           <Button
             size="icon"
@@ -179,7 +227,7 @@ export function PoseView({
             value={frame}
             onChange={(e) => {
               setPlaying(false);
-              setFrame(Number(e.target.value));
+              setLocalFrame(Number(e.target.value));
             }}
             aria-label="Illustration time"
           />
@@ -188,7 +236,7 @@ export function PoseView({
             size="icon"
             aria-label="Reset illustration"
             onClick={() => {
-              setFrame(0);
+              setLocalFrame(0);
               setPlaying(false);
             }}
           >
@@ -201,6 +249,41 @@ export function PoseView({
               onChange={(e) => setTrails(e.target.checked)}
             />
             Trails
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={skeleton}
+              onChange={(e) => setSkeleton(e.target.checked)}
+            />
+            Skeleton
+          </label>
+          <label className="pose-select">
+            Limb
+            <select
+              aria-label="Pose limb selection"
+              value={limb}
+              onChange={(e) => setLimb(e.target.value)}
+            >
+              <option value="all">All limbs</option>
+              <option value="arms">Arms</option>
+              <option value="legs">Legs</option>
+            </select>
+          </label>
+          <label className="pose-select">
+            Joint
+            <select
+              aria-label="Pose joint selection"
+              value={joint}
+              onChange={(e) => {
+                setLocalJoint(e.target.value);
+                onJointChange?.(e.target.value);
+              }}
+            >
+              {jointNames.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
           </label>
         </div>
       )}

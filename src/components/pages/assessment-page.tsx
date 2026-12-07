@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -55,8 +55,12 @@ function AssessmentSession({
   onComplete: () => void;
 }) {
   const [source, setSource] = useState<"sample" | "local">("sample");
-  const [file, setFile] = useState<File | null>(null);
-  const [url, setUrl] = useState("");
+  const [preview, setPreview] = useState<{
+    file: File;
+    url: string;
+  } | null>(null);
+  const file = preview?.file ?? null;
+  const url = preview?.url ?? "";
   const [error, setError] = useState("");
   const [mediaError, setMediaError] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -66,23 +70,17 @@ function AssessmentSession({
   const running = stage >= 0 && stage < stages.length;
   const done = stage === stages.length;
   useEffect(() => {
-    if (!file) {
-      setUrl("");
-      return;
-    }
-    const objectUrl = URL.createObjectURL(file);
-    setUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [file]);
+    if (!preview) return;
+    return () => URL.revokeObjectURL(preview.url);
+  }, [preview]);
   useEffect(() => {
     if (!running) return;
     const timer = setTimeout(() => setStage((s) => s + 1), 700);
     return () => clearTimeout(timer);
   }, [stage, running]);
-  const completeRef = useRef(onComplete);
-  completeRef.current = onComplete;
+  const notifyComplete = useEffectEvent(onComplete);
   useEffect(() => {
-    if (done) completeRef.current();
+    if (done) notifyComplete();
   }, [done]);
   function acceptFile(incoming?: File) {
     if (!incoming || running) return;
@@ -95,14 +93,14 @@ function AssessmentSession({
       setError("Choose a video smaller than 100 MB for this local preview.");
       return;
     }
-    setFile(incoming);
+    setPreview({ file: incoming, url: URL.createObjectURL(incoming) });
     setSource("local");
     setStage(-1);
     setVerified(false);
     setMediaError(false);
   }
   function removeFile() {
-    setFile(null);
+    setPreview(null);
     setSource("sample");
     setStage(-1);
     setVerified(false);
@@ -367,6 +365,22 @@ function AssessmentSession({
             </p>
           </div>
         </div>
+      </Panel>
+      <Panel
+        title="Independent M3 video-recognition research"
+        description="Inspect proposed frame-sequence, attention-audit, and masking methods."
+      >
+        <p>
+          This demo does not perform video inference. A local preview is never
+          uploaded or analysed, and no movement class or performance score is
+          generated.
+        </p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href="/video-results">
+            <Video />
+            Open M3 recognition results
+          </Link>
+        </Button>
       </Panel>
     </div>
   );

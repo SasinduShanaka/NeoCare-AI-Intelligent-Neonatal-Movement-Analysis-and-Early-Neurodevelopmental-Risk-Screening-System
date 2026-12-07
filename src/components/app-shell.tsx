@@ -8,34 +8,56 @@ import {
   BookOpen,
   ChartNoAxesCombined,
   ChevronRight,
+  ClipboardList,
   FileText,
   FlaskConical,
   HeartPulse,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
+  Presentation,
+  RotateCcw,
   ScanLine,
   ShieldCheck,
   Video,
+  Dna,
   X,
 } from "lucide-react";
 import { routes, patients } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { useDemo } from "@/components/demo-provider";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 const icons = {
+  introduction: Presentation,
   overview: LayoutDashboard,
   patient: Baby,
   video: Video,
+  videoResults: ScanLine,
   movement: ScanLine,
   dashboard: ChartNoAxesCombined,
   screening: HeartPulse,
+  riskAnalysis: Dna,
   report: FileText,
   research: BookOpen,
+  collaboration: ClipboardList,
 };
+const guideSteps = [
+  { route: "/patient", title: "Select a fictional neonate" },
+  { route: "/patient", title: "Review clinical information" },
+  { route: "/assessment", title: "Select a sample recording" },
+  { route: "/assessment", title: "Run the simulated assessment" },
+  { route: "/movement", title: "Inspect M1 pose and kinematics" },
+  { route: "/dashboard", title: "Explore M2 visual analytics" },
+  { route: "/video-results", title: "Inspect M3 video methods" },
+  { route: "/risk-analysis", title: "Explore M4 risk-factor research" },
+  { route: "/screening", title: "Complete independent doctor review" },
+  { route: "/report", title: "View the demonstration report" },
+];
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -69,8 +91,28 @@ export function AppShell({ children }: { children: ReactNode }) {
       previousFocus?.focus();
     };
   }, [mobileOpen]);
-  const { patient, selectPatient } = useDemo();
+  const {
+    patient,
+    selectPatient,
+    guideActive,
+    guideStep,
+    advanceGuide,
+    finishGuidedDemo,
+    resetDemonstration,
+    completed,
+  } = useDemo();
   const current = routes.find((r) => r.href === pathname);
+  const guideRoute = guideSteps[guideStep]?.route;
+  const canAdvance = guideStep !== 3 || completed;
+  function moveGuide(step: number) {
+    advanceGuide(step);
+    const route = guideSteps[step]?.route;
+    if (route && route !== pathname) router.push(route);
+  }
+  function resetGuide() {
+    resetDemonstration();
+    router.push("/patient");
+  }
   return (
     <div className={cn("app-shell", collapsed && "sidebar-collapsed")}>
       <a className="skip-link" href="#main-content">
@@ -215,6 +257,72 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main-content" className="main-content" tabIndex={-1}>
           {children}
         </main>
+        {guideActive && (
+          <section className="guided-demo" aria-label="Guided demonstration">
+            <div className="guided-demo-heading">
+              <div>
+                <span className="eyebrow">GUIDED DEMONSTRATION</span>
+                <h2>{guideSteps[guideStep].title}</h2>
+                <p>
+                  Step {guideStep + 1} of {guideSteps.length} · Four independent
+                  research components are presented together for review; they
+                  are not a serial model-training pipeline.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={resetGuide}
+                aria-label="Reset demonstration"
+              >
+                <RotateCcw />
+                Reset demo
+              </Button>
+            </div>
+            <div
+              className="guided-progress"
+              role="progressbar"
+              aria-label="Guided demonstration progress"
+              aria-valuemin={1}
+              aria-valuemax={guideSteps.length}
+              aria-valuenow={guideStep + 1}
+            >
+              <span
+                style={{
+                  width: `${((guideStep + 1) / guideSteps.length) * 100}%`,
+                }}
+              />
+            </div>
+            <div className="guided-demo-actions">
+              <Button
+                variant="outline"
+                disabled={guideStep === 0}
+                onClick={() => moveGuide(guideStep - 1)}
+              >
+                Previous
+              </Button>
+              {guideStep < guideSteps.length - 1 ? (
+                <Button
+                  disabled={!canAdvance}
+                  title={
+                    canAdvance
+                      ? undefined
+                      : "Run the simulated assessment before continuing."
+                  }
+                  onClick={() => moveGuide(guideStep + 1)}
+                >
+                  Next
+                </Button>
+              ) : (
+                <Button onClick={finishGuidedDemo}>Finish walkthrough</Button>
+              )}
+            </div>
+            {guideRoute !== pathname && (
+              <p className="guided-route-note">
+                Use Next to continue to this step.
+              </p>
+            )}
+          </section>
+        )}
         <footer className="disclaimer">
           <ShieldCheck size={17} />
           <p>

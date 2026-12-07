@@ -179,7 +179,7 @@ function ReviewForm({
                 onChange={(value) => update("impression", value)}
               >
                 <option value="">Not recorded</option>
-                <option>Inconclusive</option>
+                <option>Inconclusive — demonstration only</option>
                 <option>Normal writhing</option>
                 <option>Poor repertoire</option>
                 <option>Cramped-synchronized</option>
@@ -241,7 +241,7 @@ function ReviewForm({
                 disabled={!canApproveReview(form) || (saved && form.approved)}
               >
                 <CheckCircle2 />
-                Approve decision
+                Approve doctor’s decision (demo)
               </Button>
             </div>
             <div className="review-status" role="status" aria-live="polite">

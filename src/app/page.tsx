@@ -1,4 +1,4 @@
-import { Overview } from "@/components/overview";
+import { WelcomePage } from "@/components/pages/welcome-page";
 export default function Home() {
-  return <Overview />;
+  return <WelcomePage />;
 }
